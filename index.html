@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>替死鬼連結預覽器 🛡️ | 虛擬資安沙箱</title>
+    <style>
+        :root {
+            --neon: #00F0FF;
+            --danger: #FF003C;
+            --bg: #050508;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: var(--bg);
+            color: var(--neon);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .terminal {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid var(--neon);
+            border-radius: 5px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
+            height: 500px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .log-area {
+            flex: 1;
+            overflow-y: auto;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            color: #FFF;
+        }
+
+        .log-line {
+            margin-bottom: 5px;
+            opacity: 0;
+            animation: fadeIn 0.2s forwards;
+        }
+
+        .log-line span {
+            color: var(--neon);
+            margin-right: 10px;
+        }
+
+        .input-line {
+            display: flex;
+            border-top: 1px solid #333;
+            padding-top: 15px;
+        }
+
+        input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: lime;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .loading-bar {
+            width: 100%;
+            height: 4px;
+            background: #222;
+            margin: 10px 0;
+            display: none;
+            overflow: hidden;
+        }
+
+        .loading-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--neon);
+            transition: width 0.1s linear;
+        }
+
+        .scan-result {
+            display: none;
+            text-align: center;
+            border: 2px solid var(--neon);
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 10px;
+        }
+
+        .danger-hit {
+            border-color: var(--danger);
+            color: var(--danger);
+            animation: blink 1s infinite;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2 style="margin-bottom: 20px;">🛡️ DECOY SANDBOX V3.0</h2>
+    <div class="terminal">
+        <div class="log-area" id="logArea">
+            <div class="log-line"><span>[SYS]</span> DECOY SANDBOX INITIALIZED...</div>
+            <div class="log-line"><span>[SYS]</span> READY TO INTERCEPT SUSPICIOUS PACKETS.</div>
+            <div class="log-line"><span>[INF]</span> ENTER TARGET URL BELOW TO PROCEED SAFELY.</div>
+        </div>
+
+        <div class="loading-bar" id="loadBar">
+            <div class="loading-fill" id="loadFill"></div>
+        </div>
+
+        <div class="input-line">
+            <span style="margin-right: 10px;">URL></span>
+            <input type="text" id="urlInput" placeholder="http://suspicious-link.net"
+                onkeydown="if(event.key==='Enter') startSimulation()">
+        </div>
+    </div>
+
+    <div class="scan-result" id="resZone">
+        <h1 id="resTitle">掃描完畢</h1>
+        <p id="resDetail">模擬截圖已成功擷取到安全沙箱環境。</p>
+        <button onclick="location.reload()"
+            style="margin-top: 20px; padding: 10px; background: var(--neon); border: none; font-weight: bold; cursor: pointer; color: #000;">重啟新沙箱</button>
+    </div>
+
+    <script>
+        const logArea = document.getElementById('logArea');
+
+        function addLog(text, type = "INF") {
+            const div = document.createElement('div');
+            div.className = 'log-line';
+            const now = new Date().toLocaleTimeString();
+            div.innerHTML = `<span>[${now}]</span> [${type}] ${text}`;
+            logArea.appendChild(div);
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+
+        async function startSimulation() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) return;
+            document.getElementById('urlInput').disabled = true;
+            document.getElementById('loadBar').style.display = 'block';
+
+            const stages = [
+                { t: `正在連接偽裝網關 (Gate: 121.201.21.0)...`, d: 800 },
+                { t: `解析網域名稱: ${url}`, d: 1000 },
+                { t: `偵測到層層跳轉: 301 -> 302 -> 最終落地頁載入中`, d: 1500 },
+                { t: `啟動虛擬 Puppeteer 無頭瀏覽器實例...`, d: 1200 },
+                { t: `截圖捕捉中: Capture Frame #01...`, d: 500 },
+                { t: `安全庫比對中 (Google Safe Browsing API)...`, d: 1500 },
+                { t: `偵測到潛在威脅！腳本分析中...`, d: 1000, type: "WARN" },
+                { t: `這是一個典型的釣魚頁面，意圖竊取 Cookie。`, d: 1000, type: "WARN" },
+                { t: `任務完成。模擬器已成功阻斷威脅，並產生報告。`, d: 500 }
+            ];
+
+            let totalProgress = 0;
+            for (let stage of stages) {
+                addLog(stage.t, stage.type || "INF");
+                let p = 0;
+                const step = stage.d / 10;
+                while (p < 100) {
+                    p += 10;
+                    totalProgress += (100 / stages.length / 10);
+                    document.getElementById('loadFill').style.width = Math.min(100, totalProgress) + "%";
+                    await new Promise(r => setTimeout(r, step));
+                }
+            }
+
+            document.getElementById('resZone').style.display = 'block';
+            document.getElementById('resZone').className = 'scan-result danger-hit';
+            document.getElementById('resTitle').textContent = "⛔ 偵測到駭客威脅！";
+            document.getElementById('resDetail').textContent = "在虛擬沙箱中發現了登入表單詐欺腳本。該網址已被標記為『極度危險』。";
+        }
+    </script>
+</body>
+
+</html>
